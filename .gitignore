@@ -1,0 +1,10 @@
+/build/
+/build-*/
+/cmake-build-*/
+*.o
+*.a
+*.dylib
+.DS_Store
+/_deps/
+# local screenshot self-check output
+/template-*.png
