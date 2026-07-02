@@ -58,7 +58,7 @@ the third — the Pulp SDK — is the one thing you supply via `CMAKE_PREFIX_PAT
 There are two artifact modes (`cmake/ResolvePulpEmbed.cmake`, auto-selected;
 override with `-DPULP_EMBED_ARTIFACTS=prebuilt|siblings`):
 
-### Prebuilt (Phase-D) — the "clone → build" path
+### Prebuilt — the "clone → build" path
 
 Pulp SDK from a **downloaded SDK dev tarball**; pulp-view-embed and
 pulp-embed-juce from the **pinned, coordinated `v0.1.0` git tags**. Nothing to

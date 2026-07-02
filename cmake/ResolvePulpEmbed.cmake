@@ -1,5 +1,5 @@
 # ResolvePulpEmbed.cmake — acquire the three inputs this template needs, in a
-# way that works both against published Phase-D artifacts AND a local pre-release
+# way that works both against published release artifacts AND a local pre-release
 # sibling checkout.
 #
 # Inputs resolved here:
@@ -11,7 +11,7 @@
 #
 # Two modes, auto-selected (override with -DPULP_EMBED_ARTIFACTS=<mode>):
 #
-#   prebuilt  — Phase-D path. Pulp SDK comes from a downloaded/unpacked SDK dev
+#   prebuilt  — Pulp SDK comes from a downloaded/unpacked SDK dev
 #               tarball on CMAKE_PREFIX_PATH (the pulp release publishes a
 #               find_package-able pulp-sdk-<platform>.tar.gz); pulp-view-embed
 #               and pulp-embed-juce come from pinned, coordinated git tags
@@ -31,12 +31,12 @@
 include_guard(GLOBAL)
 include(FetchContent)
 
-# ── Coordinated Phase-D pins (bump these together at each release) ───────────
+# ── Coordinated release pins (bump these together at each release) ───────────
 set(PULP_VIEW_EMBED_REPO "https://github.com/danielraffel/pulp-view-embed.git"
     CACHE STRING "pulp-view-embed git URL (prebuilt/FetchContent mode)")
 set(PULP_EMBED_JUCE_REPO "https://github.com/danielraffel/pulp-embed-juce.git"
     CACHE STRING "pulp-embed-juce git URL (prebuilt/FetchContent mode)")
-# Coordinated Phase-D baseline tags. Bump both together at each release.
+# Coordinated release baseline tags. Bump both together at each release.
 set(PULP_VIEW_EMBED_TAG "v0.1.0" CACHE STRING "pulp-view-embed git ref")
 set(PULP_EMBED_JUCE_TAG "v0.1.0" CACHE STRING "pulp-embed-juce git ref")
 
