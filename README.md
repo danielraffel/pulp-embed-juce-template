@@ -51,28 +51,40 @@ the third — the Pulp SDK — is the one thing you supply via `CMAKE_PREFIX_PAT
 
 | Input | How it's resolved | Status |
 |-------|-------------------|--------|
-| **Pulp SDK** (`find_package(Pulp)`) | `CMAKE_PREFIX_PATH` → an unpacked SDK tarball, **or** a local Pulp build/install tree | *Signed Phase-D tarball not yet published.* A **locally built SDK works today.** |
-| **pulp-view-embed** | sibling checkout, or pinned git tag | ✅ |
-| **pulp-embed-juce** | sibling checkout, or pinned git tag (brings in JUCE via FetchContent) | ✅ |
+| **Pulp SDK** (`find_package(Pulp)`) | `CMAKE_PREFIX_PATH` → an unpacked SDK dev tarball, **or** a local Pulp build/install tree | ✅ The pulp release publishes a `find_package`-able `pulp-sdk-darwin-arm64.tar.gz`. A **locally built SDK also works.** |
+| **pulp-view-embed** | sibling checkout, or pinned git tag `v0.1.0` | ✅ |
+| **pulp-embed-juce** | sibling checkout, or pinned git tag `v0.1.0` (brings in JUCE via FetchContent) | ✅ |
 
 There are two artifact modes (`cmake/ResolvePulpEmbed.cmake`, auto-selected;
 override with `-DPULP_EMBED_ARTIFACTS=prebuilt|siblings`):
 
-### Prebuilt (Phase-D) — the eventual "clone → build" path
+### Prebuilt — the "clone → build" path
 
-Pulp SDK from a **downloaded, signed + notarized SDK tarball**; pulp-view-embed
-and pulp-embed-juce from **pinned, coordinated git tags**. Nothing to check out.
+Pulp SDK from a **downloaded SDK dev tarball**; pulp-view-embed and
+pulp-embed-juce from the **pinned, coordinated `v0.1.0` git tags**. Nothing to
+check out by hand.
 
 ```bash
-# once Phase-D publishes the tarball + tags:
-curl -fSL <release-url>/pulp-sdk-<ver>-mac-arm64.tar.gz | tar xz
+# the pulp release publishes a find_package-able SDK dev tarball:
+curl -fSL \
+  https://github.com/danielraffel/pulp/releases/latest/download/pulp-sdk-darwin-arm64.tar.gz \
+  | tar xz                                    # → unpacks a ./pulp-sdk tree
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk-<ver> \
+      -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk \
       -DPULP_EMBED_ARTIFACTS=prebuilt
+cmake --build build -j
 ```
 
-**Status:** the *signed* SDK tarball is not published yet (Phase D of the JUCE
-port accelerator). Until then, use the sibling path below — it builds today.
+**Status.** This path builds today: the `pulp` release publishes
+`pulp-sdk-<platform>.tar.gz` assets (verified: `pulp-sdk-darwin-arm64.tar.gz`
+unpacks to a `pulp-sdk/` tree carrying `lib/cmake/Pulp/PulpConfig.cmake`, the
+static `libpulp-*.a` libraries, and headers — exactly what `find_package(Pulp)`
+needs), and the adapter tags `v0.1.0` are cut. It is a **static-lib developer
+SDK, not a code-signed/notarized app bundle** — code signing + notarization
+happen when *you* package your own plugin (see the JUCE / Pulp signing docs),
+not on this SDK archive. The one piece still owned by the SDK release pipeline
+(not this template) is a *fully turnkey signed distributable* for downstream
+end-user shipping; for building the template that is not required.
 
 ### Siblings — the pre-release path that works right now
 
