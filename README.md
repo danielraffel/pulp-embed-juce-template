@@ -67,7 +67,7 @@ check out by hand.
 ```bash
 # the pulp release publishes a find_package-able SDK dev tarball:
 curl -fSL \
-  https://github.com/danielraffel/pulp/releases/latest/download/pulp-sdk-darwin-arm64.tar.gz \
+  https://github.com/Generous-Corp/pulp/releases/latest/download/pulp-sdk-darwin-arm64.tar.gz \
   | tar xz                                    # → unpacks a ./pulp-sdk tree
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk \

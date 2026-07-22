@@ -72,7 +72,7 @@ if(NOT Pulp_FOUND)
         "\n"
         "  Point CMAKE_PREFIX_PATH at a Pulp SDK, one of:\n"
         "   - prebuilt: an unpacked SDK dev tarball from the pulp release\n"
-        "       (github.com/danielraffel/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
+        "       (github.com/Generous-Corp/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
         "        it unpacks to a pulp-sdk/ tree carrying lib/cmake/Pulp/PulpConfig.cmake)\n"
         "       curl -fSL <url>/pulp-sdk-darwin-arm64.tar.gz | tar xz\n"
         "       cmake -S . -B build -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk\n"
