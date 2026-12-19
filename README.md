@@ -19,7 +19,7 @@ AU is macOS only. iOS is not tested. The render check creates a window, is label
 ## Requirements
 
 - Vellum SDK 0.2.6 and Pulp SDK v1.300.4, both for macOS arm64.
-- Checkouts of [pulp-view-embed](https://github.com/danielraffel/pulp-view-embed) and [pulp-embed-juce](https://github.com/danielraffel/pulp-embed-juce). CI pins pulp-view-embed at `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and pulp-embed-juce at `5f10414e1b9bdef7798d7383f415d04333ecf860`.
+- Checkouts of [pulp-view-embed](https://github.com/danielraffel/pulp-view-embed) and [pulp-embed-juce](https://github.com/danielraffel/pulp-embed-juce). CI pins pulp-view-embed at `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and pulp-embed-juce at `02c81e5e1e807585cccb86ecb8ee813c01f27709`.
 - CMake 3.24 or newer and a C++20 compiler.
 
 ## Quickstart
@@ -39,7 +39,11 @@ cmake --build build --target \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-The sample editor is the hand-built view in `src/GainKnobView.h`. `scripts/import-design.sh` shows the import path for a designed UI: it runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design. Vellum's Figma route rejects `audio_widget` data, so the script sets each one to `none` first.
+The plugin editor mounts a hand-built Vellum knob, the view in `src/GainKnobView.h`. It does not load an imported design.
+
+`scripts/import-design.sh` shows the import path for a designed UI. It runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. That output is not what the plugin loads. Pass another `*.pulp.json` as the second argument to import your own design.
+
+The Vellum 0.2.6 SDK has no `vellum` binary yet. Until the launcher ships, run `python3 -s -E <vellum-sdk>/vellum_cli.py <command>` wherever this README says `vellum <command>`. python3 is required. The script calls `vellum_cli.py` through python3 for you. The Figma importer drops audio widget bindings, so knobs are imported as plain shapes, and you bind them by hand as `GainKnobView` does. The script also sets each `audio_widget` to `none` first, because the Figma route rejects them.
 
 To check the Standalone build without a DAW:
 

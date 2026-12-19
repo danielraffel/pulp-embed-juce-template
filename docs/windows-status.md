@@ -8,4 +8,4 @@ The template uses the same `pulp_view_embed.h` C ABI on every platform. The curr
 | Windows x64 | Non-required CI job is wired but currently stops before configure | Vellum SDK asset and platform backend are not published. JUCE HWND hosting still needs a runner proof |
 | Linux x64 | Non-required CI job is wired but currently stops before configure | Vellum SDK asset and platform backend are not published. JUCE X11 hosting still needs a runner proof |
 
-CI pins `pulp-view-embed` to `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` until that commit is merged. It pins `pulp-embed-juce` to `5f10414e1b9bdef7798d7383f415d04333ecf860` and verifies the Pulp and Vellum release archives against `SHA256SUMS`.
+CI pins `pulp-view-embed` to `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` until that commit is merged. It pins `pulp-embed-juce` to `02c81e5e1e807585cccb86ecb8ee813c01f27709` and verifies the Pulp and Vellum release archives against `SHA256SUMS`.
