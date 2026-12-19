@@ -20,6 +20,27 @@ root="${VELLUM_SDK_ROOT:-}"
 export VELLUM_BACKEND="$root/design-ir/bin/vellum-backend.js"
 export PATH="$root/node/bin:$PATH"
 
+# A release archive carries no install manifest (the Vellum installer writes
+# one). Write the same record from the archive CI already checked.
+if [[ ! -f "$root/install-manifest.json" ]]; then
+  [[ -f "${VELLUM_ARCHIVE:-}" ]] || { echo "Set VELLUM_ARCHIVE to the verified Vellum SDK archive" >&2; exit 1; }
+  python3 -I - "$root" "$VELLUM_ARCHIVE" <<'PY'
+import hashlib, json, pathlib, sys
+root, archive = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+meta = json.loads((root / "metadata.json").read_text())
+manifest = {
+    "schema": "vellum.sdk-install.v1",
+    "verified": True,
+    "artifact": archive.name,
+    "artifact_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+    "framework_version": meta["framework_version"],
+    "target": meta["target"],
+    "source_commit": meta["source_commit"],
+}
+(root / "install-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+PY
+fi
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/vellum-import.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 vellum() { python3 "$root/vellum_cli.py" --json "$@"; }

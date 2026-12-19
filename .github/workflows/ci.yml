@@ -58,8 +58,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pulp-sdk" "$RUNNER_TEMP/vellum-sdk"
-          curl -fL "$PULP_SDK_URL" -o "$RUNNER_TEMP/pulp-sdk.tar.gz"
-          curl -fL "$VELLUM_SDK_URL" -o "$RUNNER_TEMP/vellum-sdk.tar.gz"
+          curl -fL "$PULP_SDK_URL" -o "$RUNNER_TEMP/$(basename "$PULP_SDK_URL")"
+          curl -fL "$VELLUM_SDK_URL" -o "$RUNNER_TEMP/$(basename "$VELLUM_SDK_URL")"
           curl -fL "${PULP_SDK_URL%/*}/SHA256SUMS" -o "$RUNNER_TEMP/pulp-SHA256SUMS"
           curl -fL "${VELLUM_SDK_URL%/*}/SHA256SUMS" -o "$RUNNER_TEMP/vellum-SHA256SUMS"
           pulp_name="$(basename "$PULP_SDK_URL")"
@@ -68,9 +68,9 @@ jobs:
           grep -E "[[:space:]]${vellum_name}$" "$RUNNER_TEMP/vellum-SHA256SUMS" > "$RUNNER_TEMP/vellum-checksum"
           (cd "$RUNNER_TEMP" && shasum -a 256 -c pulp-checksum)
           (cd "$RUNNER_TEMP" && shasum -a 256 -c vellum-checksum)
-          tar -xzf "$RUNNER_TEMP/pulp-sdk.tar.gz" -C "$RUNNER_TEMP/pulp-sdk" --strip-components=1
+          tar -xzf "$RUNNER_TEMP/$pulp_name" -C "$RUNNER_TEMP/pulp-sdk" --strip-components=1
           mkdir -p "$RUNNER_TEMP/vellum-root"
-          tar -xzf "$RUNNER_TEMP/vellum-sdk.tar.gz" -C "$RUNNER_TEMP/vellum-root"
+          tar -xzf "$RUNNER_TEMP/$vellum_name" -C "$RUNNER_TEMP/vellum-root"
           cp -a "$RUNNER_TEMP/vellum-root/sdk/." "$RUNNER_TEMP/vellum-sdk/"
           test -f "$RUNNER_TEMP/pulp-sdk/lib/cmake/Pulp/PulpConfig.cmake"
           test -d "$RUNNER_TEMP/vellum-sdk/include"
@@ -96,7 +96,7 @@ jobs:
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
         shell: bash
         run: |
-          VELLUM_SDK_ROOT="$RUNNER_TEMP/vellum-root" PULP_VIEW_EMBED_DIR="$RUNNER_TEMP/pulp-view-embed" \
+          VELLUM_SDK_ROOT="$RUNNER_TEMP/vellum-root" VELLUM_ARCHIVE="$RUNNER_TEMP/$(basename "$VELLUM_SDK_URL")" PULP_VIEW_EMBED_DIR="$RUNNER_TEMP/pulp-view-embed" \
             ./scripts/import-design.sh build/imported-design
 
       - name: Configure
