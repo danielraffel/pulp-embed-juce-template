@@ -20,7 +20,7 @@ jobs:
       matrix:
         include:
           - platform: macos-arm64
-            runner: macos-14
+            runner: macos-15
             experimental: false
             pulp_asset: PULP_SDK_TARBALL_URL_MACOS
             vellum_asset: VELLUM_SDK_TARBALL_URL_MACOS
@@ -69,7 +69,9 @@ jobs:
           (cd "$RUNNER_TEMP" && shasum -a 256 -c pulp-checksum)
           (cd "$RUNNER_TEMP" && shasum -a 256 -c vellum-checksum)
           tar -xzf "$RUNNER_TEMP/pulp-sdk.tar.gz" -C "$RUNNER_TEMP/pulp-sdk" --strip-components=1
-          tar -xzf "$RUNNER_TEMP/vellum-sdk.tar.gz" -C "$RUNNER_TEMP/vellum-sdk" --strip-components=1
+          mkdir -p "$RUNNER_TEMP/vellum-root"
+          tar -xzf "$RUNNER_TEMP/vellum-sdk.tar.gz" -C "$RUNNER_TEMP/vellum-root"
+          cp -a "$RUNNER_TEMP/vellum-root/sdk/." "$RUNNER_TEMP/vellum-sdk/"
           test -f "$RUNNER_TEMP/pulp-sdk/lib/cmake/Pulp/PulpConfig.cmake"
           test -d "$RUNNER_TEMP/vellum-sdk/include"
 
@@ -93,7 +95,9 @@ jobs:
       - name: Import sample design
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
         shell: bash
-        run: PULP_IMPORT_DESIGN="$RUNNER_TEMP/vellum-sdk/bin/pulp-import-design" ./scripts/import-design.sh build/imported-design
+        run: |
+          VELLUM_SDK_ROOT="$RUNNER_TEMP/vellum-root" PULP_VIEW_EMBED_DIR="$RUNNER_TEMP/pulp-view-embed" \
+            ./scripts/import-design.sh build/imported-design
 
       - name: Configure
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')

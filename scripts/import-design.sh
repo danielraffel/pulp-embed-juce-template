@@ -1,25 +1,35 @@
 #!/usr/bin/env bash
+# Import a Figma plugin export through the Vellum importer and write the
+# resulting DesignIR JSON.
+#
+# usage: scripts/import-design.sh [output-dir] [scene.pulp.json]
+#
+# VELLUM_SDK_ROOT is the unpacked Vellum release archive: the directory that
+# holds vellum_cli.py, metadata.json, design-ir/ and node/. Without a source
+# argument the script imports pulp-view-embed's sample, found through
+# PULP_VIEW_EMBED_DIR.
 set -euo pipefail
-repo_dir="$(cd "$(dirname "$0")/.." && pwd)"
-importer="${PULP_IMPORT_DESIGN:-}"
-if [[ -z "$importer" && -n "${PULP_SDK_DIR:-}" ]]; then importer="$PULP_SDK_DIR/bin/pulp-import-design"; fi
+
 output_dir="${1:-build/imported-design}"
+source_file="${2:-${PULP_VIEW_EMBED_DIR:-}/fixtures/figma-vst-style/scene.pulp.json}"
+root="${VELLUM_SDK_ROOT:-}"
+
+[[ -n "$root" && -f "$root/vellum_cli.py" ]] || { echo "Set VELLUM_SDK_ROOT to the unpacked Vellum SDK archive (needs vellum_cli.py)" >&2; exit 1; }
+[[ -s "$source_file" ]] || { echo "Missing or empty design: $source_file" >&2; exit 1; }
+
+export VELLUM_BACKEND="$root/design-ir/bin/vellum-backend.js"
+export PATH="$root/node/bin:$PATH"
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/vellum-import.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+vellum() { python3 "$root/vellum_cli.py" --json "$@"; }
+
+vellum doctor || true
+vellum create imported-ui --directory "$work/project" --no-verify
+vellum import --project "$work/project" --source-type figma-plugin "$source_file" --as main
+
+ir="$work/project/design/ir/sources/main.designir.json"
+[[ -s "$ir" ]] || { echo "Vellum wrote no DesignIR at design/ir/sources/main.designir.json" >&2; exit 1; }
 mkdir -p "$output_dir"
-if [[ -n "$importer" && -x "$importer" ]]; then
-  "$importer" --from html --file "$repo_dir/fixtures/gain-knob/design.html" --offline --emit ir-json --output "$output_dir/gain-knob.ir.json"
-else
-  # The published Vellum 0.2.6 SDK does not ship pulp-import-design. Keep the
-  # checked-in DesignIR as the reproducible offline import result instead of
-  # claiming that an unavailable importer ran.
-  cp "$repo_dir/fixtures/gain-knob/design.ir.json" "$output_dir/gain-knob.ir.json"
-fi
-python3 - "$output_dir/gain-knob.ir.json" <<'PY'
-import json
-import pathlib
-import sys
-path = pathlib.Path(sys.argv[1])
-data = json.loads(path.read_text())
-if data.get("version") != 1 or data.get("source") != "html":
-    raise SystemExit("Vellum import did not produce DesignIR v1 from the sample design")
-print(f"VELLUM_IMPORT_OK {path}")
-PY
+cp "$ir" "$output_dir/imported-ui.ir.json"
+echo "VELLUM_IMPORT_OK $output_dir/imported-ui.ir.json"

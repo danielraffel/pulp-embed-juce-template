@@ -26,18 +26,20 @@ AU is macOS only. iOS is not tested. The render check creates a window, is label
 
 ```bash
 export PULP_SDK_DIR=/path/to/pulp-sdk
+export VELLUM_SDK_ROOT=/path/to/unpacked/vellum-sdk-archive   # holds vellum_cli.py
+export PULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed
 ./scripts/import-design.sh build/imported-design
 
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$PULP_SDK_DIR" \
-  -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed \
+  -DPULP_VIEW_EMBED_DIR="$PULP_VIEW_EMBED_DIR" \
   -DPULP_EMBED_JUCE_DIR=/path/to/pulp-embed-juce \
   -DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk
 cmake --build build --target \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-`scripts/import-design.sh` uses the importer named by `PULP_IMPORT_DESIGN` or found in the Pulp SDK. The Vellum 0.2.6 SDK does not include one, so without it the script validates the checked-in DesignIR for the sample instead.
+`scripts/import-design.sh` runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design.
 
 To check the Standalone build without a DAW:
 
