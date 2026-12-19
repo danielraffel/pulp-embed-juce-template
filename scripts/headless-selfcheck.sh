@@ -31,11 +31,28 @@ while pos < len(data):
 if not width or not height: raise SystemExit("self-check PNG has no dimensions")
 raw = zlib.decompress(payload)
 stride = width * 4
+prev = bytearray(stride)
 ink = 0
 for row in range(height):
-    if raw[row * (stride + 1)] != 0: raise SystemExit("self-check PNG uses an unsupported filter")
-    pixels = raw[row * (stride + 1) + 1:(row + 1) * (stride + 1)]
-    ink += sum(1 for i in range(0, len(pixels), 4) if pixels[i:i+4] != b"\x00\x00\x00\x00")
+    start = row * (stride + 1)
+    ftype = raw[start]
+    line = bytearray(raw[start + 1:start + 1 + stride])
+    for i in range(stride):
+        a = line[i - 4] if i >= 4 else 0
+        b = prev[i]
+        c = prev[i - 4] if i >= 4 else 0
+        if ftype == 0: pred = 0
+        elif ftype == 1: pred = a
+        elif ftype == 2: pred = b
+        elif ftype == 3: pred = (a + b) // 2
+        elif ftype == 4:
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            pred = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+        else: raise SystemExit(f"self-check PNG has an unknown filter {ftype}")
+        line[i] = (line[i] + pred) & 255
+    prev = line
+    ink += sum(1 for i in range(0, stride, 4) if line[i:i+4] != b"\x00\x00\x00\x00")
 if ink < 256: raise SystemExit(f"self-check PNG is blank ({ink} non-transparent pixels)")
 print(f"HEADLESS_RENDER_OK {width}x{height} nonTransparentPixels={ink}")
 PY
