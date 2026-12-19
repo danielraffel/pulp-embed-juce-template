@@ -1,10 +1,15 @@
 #include "PluginEditor.h"
 
-#include "GainKnobView.h"
-
 #include <cstdlib>
 
+#ifndef PULP_TEMPLATE_DESIGN_IR
+ #define PULP_TEMPLATE_DESIGN_IR ""
+#endif
+
 namespace {
+constexpr int kDesignWidth = 360;
+constexpr int kDesignHeight = 240;
+
 juce::File outDir() {
     if (auto* e = std::getenv("PULP_EMBED_OUT"); e && *e)
         return juce::File(juce::String::fromUTF8(e));
@@ -25,13 +30,10 @@ bool wantSelfCheck() {
 
 PulpEmbedTemplateEditor::PulpEmbedTemplateEditor(PulpEmbedTemplateProcessor& p)
     : juce::AudioProcessorEditor(&p) {
-    // Mount the hand-authored native Pulp view (fixture panel + one knob) and
-    // bind its param_key'd control to this plugin's APVTS parameters. The knob's
-    // param_key ("gain") resolves to ParameterID{"gain"} → boundParameterCount()
-    // == 1. A dragged knob writes the host param; automation pushes it back.
+    // Mount the imported Vellum DesignIR and bind its gain control to the APVTS
+    // parameter with the same key.
     embed_ = std::make_unique<pulp_juce::PulpEmbedComponent>(
-        pulp::embed::NativeViewFactory{&pulp_template::makeGainKnobEditor},
-        pulp_template::kDesignWidth, pulp_template::kDesignHeight, p);
+        juce::File(PULP_TEMPLATE_DESIGN_IR), 360, 240, p);
 
     if (!embed_->isValid())
         juce::Logger::writeToLog("Pulp embed failed: " + embed_->lastError());
@@ -40,7 +42,7 @@ PulpEmbedTemplateEditor::PulpEmbedTemplateEditor(PulpEmbedTemplateProcessor& p)
     jassert(!embed_->isValid() || embed_->boundParameterCount() == 1);
 
     addAndMakeVisible(*embed_);
-    setSize(pulp_template::kDesignWidth, pulp_template::kDesignHeight);
+    setSize(kDesignWidth, kDesignHeight);
 
     selfCheck_ = wantSelfCheck();
     if (selfCheck_)
@@ -61,8 +63,7 @@ void PulpEmbedTemplateEditor::timerCallback() {
     const auto dir = outDir();
     const bool live = embed_->writeCapturePng(dir.getChildFile("template-live-capture.png"));
     const bool det  = embed_->writeRenderPng(dir.getChildFile("template-render.png"),
-                                             pulp_template::kDesignWidth,
-                                             pulp_template::kDesignHeight);
+        kDesignWidth, kDesignHeight);
     const int bound = embed_->boundParameterCount();
     const bool opened = embed_->isOpened();
     const bool passed = opened && live && det && bound == 1;

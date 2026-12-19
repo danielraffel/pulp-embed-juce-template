@@ -44,7 +44,7 @@ public:
     }
 
     // The one parameter the embedded design binds to. Its ParameterID ("gain")
-    // is exactly the DesignFrameElement::param_key in src/GainKnobView.h.
+    // is exactly the imported DesignIR control param_key.
     juce::AudioProcessorValueTreeState apvts;
 
 private:

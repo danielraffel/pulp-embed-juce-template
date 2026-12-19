@@ -69,9 +69,9 @@ target_compile_definitions(PulpEmbedTemplate PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
-# Absolute path to the fixture panel SVG (read at runtime by GainKnobView).
+# Absolute path to the imported Vellum DesignIR fixture.
 target_compile_definitions(PulpEmbedTemplate PRIVATE
-    PULP_TEMPLATE_PANEL_SVG="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gain-knob/panel.svg")
+    PULP_TEMPLATE_DESIGN_IR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gain-knob/design.ir.json")
 
 target_link_libraries(PulpEmbedTemplate PRIVATE
     pulp_embed_juce                 # PulpEmbedComponent + the pulp_view_embed shim

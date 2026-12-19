@@ -6,9 +6,9 @@ A starter JUCE audio plugin that embeds a Vellum design through `pulp-view-embed
 
 | Platform | Formats | CI status |
 |---|---|---|
-| macOS arm64 | VST3, AU, Standalone | Built and headless-render checked when the published Pulp and Vellum SDK assets are available |
-| Windows x64 | VST3, AU, Standalone | CI job reports `Vellum SDK for windows-x64 not published yet` until an asset exists |
-| Linux x64 | VST3, Standalone | CI job reports `Vellum SDK for linux-x64 not published yet` until an asset exists |
+| macOS arm64 | VST3, AU, Standalone | The three formats build against Pulp v1.300.4 and Vellum 0.2.6. The headless render check is a GUI test for the macOS CI runner. |
+| Windows x64 | VST3, AU, Standalone | Not run. A Vellum SDK release asset and platform host proof are required. |
+| Linux x64 | VST3, Standalone | Not run. A Vellum SDK release asset and platform host proof are required. |
 | iOS | AUv3 | Not tested in this repository |
 
 Windows and Linux remain blocked by the published Vellum SDK assets and platform backends. JUCE host integration also needs validation on those runners. The C ABI header `pulp_view_embed.h` stays unchanged while the Vellum-backed adapter port lands.
@@ -16,15 +16,16 @@ Windows and Linux remain blocked by the published Vellum SDK assets and platform
 ## Required SDKs
 
 - Vellum SDK `0.2.6` for the target platform.
-- Pulp SDK `2026-12-19` or the published SDK release selected by CI.
-- `pulp-view-embed` and `pulp-embed-juce` from the coordinated branches. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
+- Pulp SDK `1.300.4`.
+- Vellum SDK `0.2.6`.
+- `pulp-view-embed` at ref `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and `pulp-embed-juce` at ref `a747420a2dc547dbc525d93624ab93a28b6b45c0`. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
 - CMake 3.24 or newer and a C++20 compiler.
 
-The Vellum SDK path is optional for the current ABI adapter and is passed with `-DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk`. The host finisher must pin that path and the exact Vellum-backed `pulp-view-embed` commit when the parallel port lands.
+The Vellum SDK path is passed with `-DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk`. CI downloads both release archives and verifies each archive against its release `SHA256SUMS` asset before extraction.
 
 ## Quickstart
 
-Import the sample design with the published Pulp import tool. This uses the offline Vellum importer and does not open a browser.
+Validate the checked-in Vellum DesignIR fixture. Vellum 0.2.6 does not include a `pulp-import-design` executable, so the script uses the checked-in offline import result unless `PULP_IMPORT_DESIGN` points to a compatible importer.
 
 ```bash
 export PULP_SDK_DIR=/path/to/pulp-sdk
@@ -39,7 +40,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-Run the Standalone self-check. It verifies attachment, the 360 by 240 editor size, the parameter binding, two captures, and non-transparent pixels in the deterministic capture.
+The macOS CI runner runs the Standalone self-check. It verifies attachment, the 360 by 240 editor size, the parameter binding, two captures, and non-transparent pixels in the deterministic capture. It creates an application window and is not run in the local sandbox.
 
 ```bash
 ./scripts/headless-selfcheck.sh \
@@ -47,7 +48,7 @@ Run the Standalone self-check. It verifies attachment, the 360 by 240 editor siz
   build/selfcheck
 ```
 
-Use `PULP_EMBED_OUT` to select another capture directory. The self-check does not require a GUI interaction.
+Use `PULP_EMBED_OUT` to select another capture directory.
 
 ## Create a plugin from this template
 
@@ -61,7 +62,7 @@ Replace the old Pulp-UI editor with `PulpEmbedComponent` and keep the parameter 
 
 - `src/` contains the JUCE processor, editor, and sample native view.
 - `fixtures/gain-knob/` contains the sample design source and backdrop.
-- `scripts/import-design.sh` runs the offline Vellum import.
+- `scripts/import-design.sh` validates the offline Vellum DesignIR fixture.
 - `scripts/headless-selfcheck.sh` validates the Standalone capture.
 - `cmake/ResolvePulpEmbed.cmake` resolves the SDK and adapter paths.
 

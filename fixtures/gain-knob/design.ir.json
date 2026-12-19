@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "html",
+  "sourceFile": "fixtures/gain-knob/design.html",
+  "imported_at": "2026-12-18T00:00:00Z",
+  "root": {
+    "type": "frame",
+    "name": "GainKnob",
+    "style": {"backgroundColor": "#14141a", "borderRadius": 14, "width": 360, "height": 240},
+    "layout": {"direction": "column", "gap": 0, "paddingTop": 0, "paddingRight": 0, "paddingBottom": 0, "paddingLeft": 0, "justify": "flex-start", "align": "stretch", "wrap": false, "widthMode": "fixed", "heightMode": "fixed"},
+    "interactive_elements": [
+      {"kind": "knob", "cx": 180, "cy": 118, "hit_radius": 50, "default_value": 0.5, "label": "Gain", "param_key": "gain"}
+    ],
+    "children": [
+      {"type": "text", "name": "Title", "text_content": "Gain", "style": {"color": "#e6e6ea", "fontSize": 18, "position": "absolute", "top": 24, "left": 156, "width": 48, "height": 24}, "layout": {"direction": "column", "gap": 0, "paddingTop": 0, "paddingRight": 0, "paddingBottom": 0, "paddingLeft": 0, "justify": "flex-start", "align": "stretch", "wrap": false, "widthMode": "fixed", "heightMode": "fixed"}}
+    ]
+  },
+  "tokens": {"colors": {}, "dimensions": {}, "strings": {}},
+  "assetManifest": {"version": 1, "assets": []},
+  "diagnostics": []
+}

@@ -35,12 +35,12 @@ jobs:
             pulp_asset: PULP_SDK_TARBALL_URL_LINUX
             vellum_asset: VELLUM_SDK_TARBALL_URL_LINUX
     env:
-      PULP_SDK_URL: ${{ vars[matrix.pulp_asset] }}
-      VELLUM_SDK_URL: ${{ vars[matrix.vellum_asset] }}
+      PULP_SDK_URL: ${{ vars[matrix.pulp_asset] || (matrix.platform == 'macos-arm64' && 'https://github.com/Generous-Corp/pulp/releases/download/v1.300.4/pulp-sdk-darwin-arm64.tar.gz') || '' }}
+      VELLUM_SDK_URL: ${{ vars[matrix.vellum_asset] || (matrix.platform == 'macos-arm64' && 'https://github.com/Generous-Corp/vellum/releases/download/v0.2.6/vellum-sdk-0.2.6-darwin-arm64.tar.gz') || '' }}
       PULP_VIEW_EMBED_REPO: ${{ vars.PULP_VIEW_EMBED_REPO || 'https://github.com/danielraffel/pulp-view-embed.git' }}
-      PULP_VIEW_EMBED_REF: ${{ vars.PULP_VIEW_EMBED_REF || 'main' }}
+      PULP_VIEW_EMBED_REF: ${{ vars.PULP_VIEW_EMBED_REF || '895394d13409ab9db8bdc2fd86dfabecd3f2f3dd' }}
       PULP_EMBED_JUCE_REPO: ${{ vars.PULP_EMBED_JUCE_REPO || 'https://github.com/danielraffel/pulp-embed-juce.git' }}
-      PULP_EMBED_JUCE_REF: ${{ vars.PULP_EMBED_JUCE_REF || 'main' }}
+      PULP_EMBED_JUCE_REF: ${{ vars.PULP_EMBED_JUCE_REF || 'a747420a2dc547dbc525d93624ab93a28b6b45c0' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,17 +60,35 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pulp-sdk" "$RUNNER_TEMP/vellum-sdk"
           curl -fL "$PULP_SDK_URL" -o "$RUNNER_TEMP/pulp-sdk.tar.gz"
           curl -fL "$VELLUM_SDK_URL" -o "$RUNNER_TEMP/vellum-sdk.tar.gz"
+          curl -fL "${PULP_SDK_URL%/*}/SHA256SUMS" -o "$RUNNER_TEMP/pulp-SHA256SUMS"
+          curl -fL "${VELLUM_SDK_URL%/*}/SHA256SUMS" -o "$RUNNER_TEMP/vellum-SHA256SUMS"
+          pulp_name="$(basename "$PULP_SDK_URL")"
+          vellum_name="$(basename "$VELLUM_SDK_URL")"
+          grep -E "[[:space:]]${pulp_name}$" "$RUNNER_TEMP/pulp-SHA256SUMS" > "$RUNNER_TEMP/pulp-checksum"
+          grep -E "[[:space:]]${vellum_name}$" "$RUNNER_TEMP/vellum-SHA256SUMS" > "$RUNNER_TEMP/vellum-checksum"
+          (cd "$RUNNER_TEMP" && shasum -a 256 -c pulp-checksum)
+          (cd "$RUNNER_TEMP" && shasum -a 256 -c vellum-checksum)
           tar -xzf "$RUNNER_TEMP/pulp-sdk.tar.gz" -C "$RUNNER_TEMP/pulp-sdk" --strip-components=1
           tar -xzf "$RUNNER_TEMP/vellum-sdk.tar.gz" -C "$RUNNER_TEMP/vellum-sdk" --strip-components=1
           test -f "$RUNNER_TEMP/pulp-sdk/lib/cmake/Pulp/PulpConfig.cmake"
-          test -x "$RUNNER_TEMP/vellum-sdk/bin/pulp-import-design"
+          test -d "$RUNNER_TEMP/vellum-sdk/include"
 
       - name: Checkout adapters
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
         shell: bash
         run: |
-          git clone --depth 1 --branch "$PULP_VIEW_EMBED_REF" "$PULP_VIEW_EMBED_REPO" "$RUNNER_TEMP/pulp-view-embed"
-          git clone --depth 1 --branch "$PULP_EMBED_JUCE_REF" "$PULP_EMBED_JUCE_REPO" "$RUNNER_TEMP/pulp-embed-juce"
+          for spec in view juce; do
+            if [[ "$spec" == view ]]; then
+              repo="$PULP_VIEW_EMBED_REPO"; ref="$PULP_VIEW_EMBED_REF"; dir="$RUNNER_TEMP/pulp-view-embed"
+            else
+              repo="$PULP_EMBED_JUCE_REPO"; ref="$PULP_EMBED_JUCE_REF"; dir="$RUNNER_TEMP/pulp-embed-juce"
+            fi
+            mkdir -p "$dir"
+            git -C "$dir" init -q
+            git -C "$dir" remote add origin "$repo"
+            git -C "$dir" fetch --depth 1 origin "$ref"
+            git -C "$dir" checkout -q --detach FETCH_HEAD
+          done
 
       - name: Import sample design
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
@@ -96,7 +114,12 @@ jobs:
           if [[ "${{ matrix.platform }}" == "macos-arm64" ]]; then targets+=(PulpEmbedTemplate_AU); fi
           cmake --build build --target "${targets[@]}" --parallel
 
-      - name: Headless render check
+      - name: Non-GUI tests
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
+        run: ctest --test-dir build -LE gui --output-on-failure
+
+      - name: Headless render check (gui)
         if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
         shell: bash
         run: |

@@ -4,8 +4,8 @@ The template uses the same `pulp_view_embed.h` C ABI on every platform. The curr
 
 | Platform | Current state | Blocker |
 |---|---|---|
-| macOS arm64 | CI builds VST3, AU, and Standalone and runs the import and render checks when both SDK assets are configured | None known in this repository |
+| macOS arm64 | CI builds VST3, AU, and Standalone against Pulp 1.300.4 and Vellum 0.2.6. It runs the DesignIR validation and GUI-labeled render check | The render check requires the macOS runner |
 | Windows x64 | Non-required CI job is wired but currently stops before configure | Vellum SDK asset and platform backend are not published. JUCE HWND hosting still needs a runner proof |
 | Linux x64 | Non-required CI job is wired but currently stops before configure | Vellum SDK asset and platform backend are not published. JUCE X11 hosting still needs a runner proof |
 
-When the Vellum-backed `pulp-view-embed` port lands, set `PULP_VIEW_EMBED_DIR` to that checkout, pass `PULP_VELLUM_SDK_DIR`, and pin the adapter commit in CI. The host finisher records those exact values in `NEEDS-LEAD.md`.
+CI pins `pulp-view-embed` to `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` until that commit is merged. It pins `pulp-embed-juce` to `a747420a2dc547dbc525d93624ab93a28b6b45c0` and verifies the Pulp and Vellum release archives against `SHA256SUMS`.
