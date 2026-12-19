@@ -69,9 +69,14 @@ target_compile_definitions(PulpEmbedTemplate PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
-# Absolute path to the imported Vellum DesignIR fixture.
+# Absolute path to the panel SVG behind the knob.
 target_compile_definitions(PulpEmbedTemplate PRIVATE
-    PULP_TEMPLATE_DESIGN_IR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gain-knob/design.ir.json")
+    PULP_TEMPLATE_PANEL_SVG="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gain-knob/panel.svg")
+
+# Non-GUI check: the knob's param_key must equal the APVTS parameter ID.
+enable_testing()
+add_test(NAME param-key-matches
+    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/test/param_key_check.cmake)
 
 target_link_libraries(PulpEmbedTemplate PRIVATE
     pulp_embed_juce                 # PulpEmbedComponent + the pulp_view_embed shim

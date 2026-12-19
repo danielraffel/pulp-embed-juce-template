@@ -1,10 +1,9 @@
 #include "PluginEditor.h"
 
+#include "GainKnobView.h"
+
 #include <cstdlib>
 
-#ifndef PULP_TEMPLATE_DESIGN_IR
- #define PULP_TEMPLATE_DESIGN_IR ""
-#endif
 
 namespace {
 constexpr int kDesignWidth = 360;
@@ -30,10 +29,11 @@ bool wantSelfCheck() {
 
 PulpEmbedTemplateEditor::PulpEmbedTemplateEditor(PulpEmbedTemplateProcessor& p)
     : juce::AudioProcessorEditor(&p) {
-    // Mount the imported Vellum DesignIR and bind its gain control to the APVTS
-    // parameter with the same key.
+    // Mount the hand-built Vellum view (fixture panel plus one knob) and bind
+    // its param_key'd control to the APVTS parameter with the same ID.
     embed_ = std::make_unique<pulp_juce::PulpEmbedComponent>(
-        juce::File(PULP_TEMPLATE_DESIGN_IR), 360, 240, p);
+        pulp::embed::NativeViewFactory{&pulp_template::makeGainKnobEditor},
+        kDesignWidth, kDesignHeight, p);
 
     if (!embed_->isValid())
         juce::Logger::writeToLog("Pulp embed failed: " + embed_->lastError());

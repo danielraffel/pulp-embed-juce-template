@@ -1,6 +1,6 @@
 # pulp-embed-juce-template
 
-A starter JUCE plugin whose editor is a designed UI imported from a tool such as Figma. Clone it, replace the sample design, and keep your own DSP and parameters. The sample has one `gain` knob bound to the JUCE parameter with the same ID.
+A starter JUCE plugin whose editor is a Vellum view mounted in your plugin window. Clone it, replace the sample view, and keep your own DSP and parameters. The sample has one `gain` knob bound to the JUCE parameter with the same ID.
 
 The view is rendered by [Vellum](https://github.com/Generous-Corp/vellum), a UI framework built as the front end for [Pulp](https://github.com/Generous-Corp/pulp), an audio plugin framework. It is mounted through [pulp-embed-juce](https://github.com/danielraffel/pulp-embed-juce) and [pulp-view-embed](https://github.com/danielraffel/pulp-view-embed).
 
@@ -39,7 +39,7 @@ cmake --build build --target \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-`scripts/import-design.sh` runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design. Vellum's Figma route rejects `audio_widget` data, so the script sets each one to `none` first.
+The sample editor is the hand-built view in `src/GainKnobView.h`. `scripts/import-design.sh` shows the import path for a designed UI: it runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design. Vellum's Figma route rejects `audio_widget` data, so the script sets each one to `none` first.
 
 To check the Standalone build without a DAW:
 
@@ -57,14 +57,15 @@ Use GitHub's template button or clone into a new directory. Then:
 
 1. Rename the product and bundle identifiers in `CMakeLists.txt`.
 2. Declare your parameters in `src/PluginProcessor.cpp`.
-3. Replace `fixtures/gain-knob/` with your design.
+3. Replace `src/GainKnobView.h` and `fixtures/gain-knob/` with your view or an imported design.
 4. Give each interactive control a `param_key` equal to its JUCE parameter ID.
 
 If you already have a JUCE editor, replace it with `PulpEmbedComponent` and keep your parameter IDs.
 
 ## Layout
 
-- `src/`: the JUCE processor and editor.
+- `src/`: the JUCE processor, the editor and the knob view.
+- `test/`: the non-GUI check that the knob key matches the parameter ID.
 - `fixtures/gain-knob/`: the sample design source.
 - `scripts/`: design import validation and the Standalone render check.
 - `cmake/ResolvePulpEmbed.cmake`: finds the SDKs and adapter sources.
