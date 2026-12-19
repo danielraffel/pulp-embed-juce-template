@@ -21,9 +21,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(PULP_TEMPLATE_BUILD_AU
-    "Also build the AU format. OFF by default: JUCE vendors its own AudioUnitSDK, \
-which collides with an installed Pulp SDK's exported AudioUnitSDK headers. Safe \
-against a source Pulp checkout; see docs." OFF)
+    "Build the AU format in addition to VST3 and Standalone." ON)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
@@ -40,7 +38,7 @@ endif()
 
 # ── the plugin ───────────────────────────────────────────────────────────────
 set(_formats VST3 Standalone)
-if(PULP_TEMPLATE_BUILD_AU)
+if(PULP_TEMPLATE_BUILD_AU AND APPLE)
     list(APPEND _formats AU)
 endif()
 

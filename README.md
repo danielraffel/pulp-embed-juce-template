@@ -1,155 +1,70 @@
 # pulp-embed-juce-template
 
-A GitHub-template-shaped starter for a **JUCE audio plugin with a Pulp editor**.
+A starter JUCE audio plugin that embeds a Vellum design through `pulp-view-embed` and `pulp-embed-juce`. Vellum supplies the imported UI. Pulp supplies DSP and parameter state. The sample has one `gain` knob bound to the JUCE APVTS parameter with the same ID.
 
-The promise: **clone → build → a bound knob**, without reading any other repo.
+## Support matrix
 
-You get a minimal VST3 / AU / Standalone plugin whose editor *is* a Pulp native
-GPU view — one panel, one knob — and that knob is wired end-to-end to a real
-`juce::AudioProcessor` parameter. Drag it in a DAW and it writes automation;
-move the parameter and the knob follows.
+| Platform | Formats | CI status |
+|---|---|---|
+| macOS arm64 | VST3, AU, Standalone | Built and headless-render checked when the published Pulp and Vellum SDK assets are available |
+| Windows x64 | VST3, AU, Standalone | CI job reports `Vellum SDK for windows-x64 not published yet` until an asset exists |
+| Linux x64 | VST3, Standalone | CI job reports `Vellum SDK for linux-x64 not published yet` until an asset exists |
+| iOS | AUv3 | Not tested in this repository |
 
-```
-DesignFrameElement.param_key == "gain"   ⇄   APVTS ParameterID { "gain", 1 }
-```
+Windows and Linux remain blocked by the published Vellum SDK assets and platform backends. JUCE host integration also needs validation on those runners. The C ABI header `pulp_view_embed.h` stays unchanged while the Vellum-backed adapter port lands.
 
-That one string is the whole binding contract. Tag a design control's
-`param_key` with your parameter ID and `PulpEmbedComponent` binds it
-bidirectionally; unmatched controls stay visual-only.
+## Required SDKs
 
----
+- Vellum SDK `0.2.6` for the target platform.
+- Pulp SDK `2026-12-19` or the published SDK release selected by CI.
+- `pulp-view-embed` and `pulp-embed-juce` from the coordinated branches. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
+- CMake 3.24 or newer and a C++20 compiler.
 
-## Quick start
+The Vellum SDK path is optional for the current ABI adapter and is passed with `-DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk`. The host finisher must pin that path and the exact Vellum-backed `pulp-view-embed` commit when the parallel port lands.
 
-```bash
-# Use this template on GitHub ("Use this template"), or:
-git clone <your-fork> my-plugin && cd my-plugin
+## Quickstart
 
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_PREFIX_PATH=/path/to/pulp-sdk
-cmake --build build -j
-
-# Headless proof the bound knob renders inside the real plugin editor:
-open build/PulpEmbedTemplate_artefacts/Release/Standalone/*.app   # or, headless:
-PULP_EMBED_SELFCHECK=1 \
-  build/PulpEmbedTemplate_artefacts/Release/Standalone/*.app/Contents/MacOS/* 
-#   the Standalone also accepts:  <app> --screenshot
-# → SELFCHECK opened=1 gpu=1 liveCapture=ok deterministic=ok boundParams=1
-#   writes template-live-capture.png + template-render.png to $PULP_EMBED_OUT (/tmp)
-```
-
-`boundParams=1` is the success signal: the design's `gain` knob resolved to the
-plugin's `gain` parameter. (The self-check exits non-zero if it is not 1, so CI
-can gate on it.)
-
----
-
-## What builds today (and what's blocked)
-
-This template needs three inputs. Two are small source deps resolved for you;
-the third — the Pulp SDK — is the one thing you supply via `CMAKE_PREFIX_PATH`.
-
-| Input | How it's resolved | Status |
-|-------|-------------------|--------|
-| **Pulp SDK** (`find_package(Pulp)`) | `CMAKE_PREFIX_PATH` → an unpacked SDK dev tarball, **or** a local Pulp build/install tree | ✅ The pulp release publishes a `find_package`-able `pulp-sdk-darwin-arm64.tar.gz`. A **locally built SDK also works.** |
-| **pulp-view-embed** | sibling checkout, or pinned git tag `v0.1.0` | ✅ |
-| **pulp-embed-juce** | sibling checkout, or pinned git tag `v0.1.0` (brings in JUCE via FetchContent) | ✅ |
-
-There are two artifact modes (`cmake/ResolvePulpEmbed.cmake`, auto-selected;
-override with `-DPULP_EMBED_ARTIFACTS=prebuilt|siblings`):
-
-### Prebuilt — the "clone → build" path
-
-Pulp SDK from a **downloaded SDK dev tarball**; pulp-view-embed and
-pulp-embed-juce from the **pinned, coordinated `v0.1.0` git tags**. Nothing to
-check out by hand.
+Import the sample design with the published Pulp import tool. This uses the offline Vellum importer and does not open a browser.
 
 ```bash
-# the pulp release publishes a find_package-able SDK dev tarball:
-curl -fSL \
-  https://github.com/danielraffel/pulp/releases/latest/download/pulp-sdk-darwin-arm64.tar.gz \
-  | tar xz                                    # → unpacks a ./pulp-sdk tree
+export PULP_SDK_DIR=/path/to/pulp-sdk
+./scripts/import-design.sh build/imported-design
+
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk \
-      -DPULP_EMBED_ARTIFACTS=prebuilt
-cmake --build build -j
+  -DCMAKE_PREFIX_PATH="$PULP_SDK_DIR" \
+  -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed \
+  -DPULP_EMBED_JUCE_DIR=/path/to/pulp-embed-juce \
+  -DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk
+~/bin/leased-build -- cmake --build build --target \
+  PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-**Status.** This path builds today: the `pulp` release publishes
-`pulp-sdk-<platform>.tar.gz` assets (verified: `pulp-sdk-darwin-arm64.tar.gz`
-unpacks to a `pulp-sdk/` tree carrying `lib/cmake/Pulp/PulpConfig.cmake`, the
-static `libpulp-*.a` libraries, and headers — exactly what `find_package(Pulp)`
-needs), and the adapter tags `v0.1.0` are cut. It is a **static-lib developer
-SDK, not a code-signed/notarized app bundle** — code signing + notarization
-happen when *you* package your own plugin (see the JUCE / Pulp signing docs),
-not on this SDK archive. The one piece still owned by the SDK release pipeline
-(not this template) is a *fully turnkey signed distributable* for downstream
-end-user shipping; for building the template that is not required.
-
-### Siblings — the pre-release path that works right now
-
-Check the two adapter repos out next to this one and point `CMAKE_PREFIX_PATH` at
-a local Pulp SDK build:
-
-```
-Code/
-├── pulp/                     # build once: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-├── pulp-view-embed/          # git clone
-├── pulp-embed-juce/          # git clone
-└── my-plugin/                # this template
-```
+Run the Standalone self-check. It verifies attachment, the 360 by 240 editor size, the parameter binding, two captures, and non-transparent pixels in the deterministic capture.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_PREFIX_PATH=/path/to/pulp/build           # local Pulp SDK
-#     (sibling ../pulp-view-embed + ../pulp-embed-juce are auto-detected;
-#      or pass -DPULP_VIEW_EMBED_DIR=... -DPULP_EMBED_JUCE_DIR=...)
-cmake --build build -j
+./scripts/headless-selfcheck.sh \
+  build/PulpEmbedTemplate_artefacts/Release/Standalone/'Pulp Embed Template.app'/Contents/MacOS/'Pulp Embed Template' \
+  build/selfcheck
 ```
 
-If `find_package(Pulp)` fails, the configure step prints exactly which artifact /
-path it needs — that message is the source of truth.
+Use `PULP_EMBED_OUT` to select another capture directory. The self-check does not require a GUI interaction.
 
----
+## Create a plugin from this template
 
-## Layout
+Use GitHub's template action or clone the repository into a new directory. Rename the product and bundle identifiers in `CMakeLists.txt`, declare the plugin parameters in `src/PluginProcessor.cpp`, and replace `fixtures/gain-knob/`. Each interactive imported control needs a `param_key` that matches a Pulp parameter ID. Run the import and self-check commands above from the clean clone.
 
-```
-CMakeLists.txt                 # the plugin target (VST3/AU/Standalone)
-cmake/ResolvePulpEmbed.cmake   # SDK + view-embed + embed-juce resolution (2 modes)
-src/
-  PluginProcessor.{h,cpp}      # one "gain" APVTS parameter + trivial gain DSP
-  PluginEditor.{h,cpp}         # hosts PulpEmbedComponent; --screenshot self-check
-  GainKnobView.h               # builds the native DesignFrameView (panel + bound knob)
-fixtures/gain-knob/
-  panel.svg                    # the fixture design bundle (static backdrop)
-  README.md                    # how the binding works + how to swap your design
-docs/windows-status.md         # Windows support status + commitment
-.github/workflows/ci.yml       # builds green from cache on macOS
-```
+## Migration from the old Pulp-UI version
 
-## Make it yours
+Replace the old Pulp-UI editor with `PulpEmbedComponent` and keep the parameter IDs in the APVTS. Re-import the design with `pulp-import-design`. The old UI runtime and its generated bindings are not inputs to this template. Keep `pulp_view_embed.h` at the ABI version used by the adapter port.
 
-1. Rename the plugin (`PRODUCT_NAME`, `PLUGIN_CODE`, `BUNDLE_ID` in
-   `CMakeLists.txt`), and the class names in `src/`.
-2. Declare your real parameters in `PluginProcessor::createParameterLayout()`.
-3. Replace `fixtures/gain-knob/` with your own design (see its README), and give
-   each interactive control a `param_key` equal to its `ParameterID`.
-4. Keep `boundParameterCount()` honest — the self-check asserts it.
+## Repository layout
 
-## AU note
-
-AU is **off by default** (`-DPULP_TEMPLATE_BUILD_AU=ON` to enable). JUCE vendors
-its own AudioUnitSDK, which collides with an *installed* Pulp SDK that exports
-its own AudioUnitSDK headers publicly. AU builds fine against a source Pulp
-checkout; VST3 + Standalone exercise the identical editor either way.
-
-## Platform
-
-macOS today (JUCE `NSViewComponent` over Pulp's NSView child). Windows is
-in progress — render + bind first. See [docs/windows-status.md](docs/windows-status.md).
+- `src/` contains the JUCE processor, editor, and sample native view.
+- `fixtures/gain-knob/` contains the sample design source and backdrop.
+- `scripts/import-design.sh` runs the offline Vellum import.
+- `scripts/headless-selfcheck.sh` validates the Standalone capture.
+- `cmake/ResolvePulpEmbed.cmake` resolves the SDK and adapter paths.
 
 ## License
 
-MIT for this template's own source. Depends on JUCE under **your own JUCE
-license** — see [LICENSE](LICENSE).
+The template source is MIT. JUCE remains under its own license.

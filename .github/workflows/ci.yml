@@ -1,21 +1,5 @@
 name: CI
 
-# Builds the template plugin (VST3 + Standalone) against a Pulp SDK plus the
-# pulp-view-embed + pulp-embed-juce adapters, and runs the headless
-# `--screenshot` self-check. Green from cache: the Pulp SDK and JUCE FetchContent
-# tree are both cached across runs.
-#
-# Three inputs (see cmake/ResolvePulpEmbed.cmake):
-#   1. Pulp SDK — from actions/cache keyed on PULP_SDK_VERSION, else downloaded
-#      from PULP_SDK_TARBALL_URL (sha256-verified), else a clear failure.
-#   2. pulp-view-embed + pulp-embed-juce — cloned at pinned refs, passed as
-#      sibling dirs (-DPULP_VIEW_EMBED_DIR / -DPULP_EMBED_JUCE_DIR).
-#   3. JUCE — FetchContent (pinned tag inside pulp-embed-juce), cached.
-#
-# GPU reality: GitHub-hosted macOS runners have no Metal/window server, so the
-# self-check degrades to a deterministic Skia raster and is a soft signal here;
-# the real GPU capture runs in a Pulp Tart VM (Metal headless).
-
 on:
   push:
     branches: [main]
@@ -23,16 +7,36 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: template-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  macos:
-    runs-on: macos-15
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-arm64
+            runner: macos-14
+            experimental: false
+            pulp_asset: PULP_SDK_TARBALL_URL_MACOS
+            vellum_asset: VELLUM_SDK_TARBALL_URL_MACOS
+          - platform: windows-x64
+            runner: windows-2022
+            experimental: true
+            pulp_asset: PULP_SDK_TARBALL_URL_WINDOWS
+            vellum_asset: VELLUM_SDK_TARBALL_URL_WINDOWS
+          - platform: linux-x64
+            runner: ubuntu-24.04
+            experimental: true
+            pulp_asset: PULP_SDK_TARBALL_URL_LINUX
+            vellum_asset: VELLUM_SDK_TARBALL_URL_LINUX
     env:
-      PULP_SDK_VERSION: ${{ vars.PULP_SDK_VERSION }}
-      PULP_SDK_TARBALL_URL: ${{ vars.PULP_SDK_TARBALL_URL }}
-      PULP_SDK_TARBALL_SHA256: ${{ vars.PULP_SDK_TARBALL_SHA256 }}
+      PULP_SDK_URL: ${{ vars[matrix.pulp_asset] }}
+      VELLUM_SDK_URL: ${{ vars[matrix.vellum_asset] }}
       PULP_VIEW_EMBED_REPO: ${{ vars.PULP_VIEW_EMBED_REPO || 'https://github.com/danielraffel/pulp-view-embed.git' }}
       PULP_VIEW_EMBED_REF: ${{ vars.PULP_VIEW_EMBED_REF || 'main' }}
       PULP_EMBED_JUCE_REPO: ${{ vars.PULP_EMBED_JUCE_REPO || 'https://github.com/danielraffel/pulp-embed-juce.git' }}
@@ -40,94 +44,70 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Resolve paths
-        id: paths
+      - name: Explain unpublished platform SDK
+        if: matrix.platform != 'macos-arm64' && (env.PULP_SDK_URL == '' || env.VELLUM_SDK_URL == '')
+        shell: bash
         run: |
-          echo "prefix=${RUNNER_TEMP}/pulp-sdk" >> "$GITHUB_OUTPUT"
-          echo "embed=${RUNNER_TEMP}/pulp-view-embed" >> "$GITHUB_OUTPUT"
-          echo "juce=${RUNNER_TEMP}/pulp-embed-juce" >> "$GITHUB_OUTPUT"
+          echo "Vellum SDK for ${{ matrix.platform }} not published yet"
+          echo "This experimental job is intentionally non-required. Publish both SDK assets before enabling it."
+          exit 1
 
-      - name: Restore Pulp SDK cache
-        id: sdk-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.paths.outputs.prefix }}
-          key: pulp-sdk-${{ runner.os }}-${{ runner.arch }}-${{ env.PULP_SDK_VERSION || 'unset' }}
-
-      - name: Acquire Pulp SDK
-        if: steps.sdk-cache.outputs.cache-hit != 'true'
+      - name: Acquire SDKs
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
         run: |
           set -euo pipefail
-          PREFIX="${{ steps.paths.outputs.prefix }}"
-          if [ -z "${PULP_SDK_TARBALL_URL:-}" ]; then
-            echo "::error::No cached Pulp SDK and no PULP_SDK_TARBALL_URL set."
-            echo "::error::Publish a relocatable SDK tarball (pulp-view-embed/tools/package-sdk.sh),"
-            echo "::error::then set repo variables PULP_SDK_VERSION, PULP_SDK_TARBALL_URL, PULP_SDK_TARBALL_SHA256."
-            exit 1
-          fi
-          echo "Downloading SDK from ${PULP_SDK_TARBALL_URL}"
-          curl -fSL "${PULP_SDK_TARBALL_URL}" -o "${RUNNER_TEMP}/pulp-sdk.tar.gz"
-          if [ -n "${PULP_SDK_TARBALL_SHA256:-}" ]; then
-            echo "${PULP_SDK_TARBALL_SHA256}  ${RUNNER_TEMP}/pulp-sdk.tar.gz" | shasum -a 256 -c -
-          else
-            echo "::warning::PULP_SDK_TARBALL_SHA256 not set — skipping checksum verification."
-          fi
-          mkdir -p "${PREFIX}"
-          tar xzf "${RUNNER_TEMP}/pulp-sdk.tar.gz" -C "${RUNNER_TEMP}"
-          inner="$(find "${RUNNER_TEMP}" -maxdepth 1 -type d -name 'pulp-sdk*' | head -1)"
-          if [ -n "${inner}" ] && [ "${inner}" != "${PREFIX}" ]; then cp -a "${inner}/." "${PREFIX}/"; fi
-          test -f "${PREFIX}/lib/cmake/Pulp/PulpConfig.cmake" \
-            || { echo "::error::Unpacked SDK has no lib/cmake/Pulp/PulpConfig.cmake"; exit 1; }
-
-      - name: Verify SDK present
-        run: |
-          PREFIX="${{ steps.paths.outputs.prefix }}"
-          test -f "${PREFIX}/lib/cmake/Pulp/PulpConfig.cmake" \
-            || { echo "::error::Pulp SDK not available at ${PREFIX} (cache miss + no tarball)."; exit 1; }
+          mkdir -p "$RUNNER_TEMP/pulp-sdk" "$RUNNER_TEMP/vellum-sdk"
+          curl -fL "$PULP_SDK_URL" -o "$RUNNER_TEMP/pulp-sdk.tar.gz"
+          curl -fL "$VELLUM_SDK_URL" -o "$RUNNER_TEMP/vellum-sdk.tar.gz"
+          tar -xzf "$RUNNER_TEMP/pulp-sdk.tar.gz" -C "$RUNNER_TEMP/pulp-sdk" --strip-components=1
+          tar -xzf "$RUNNER_TEMP/vellum-sdk.tar.gz" -C "$RUNNER_TEMP/vellum-sdk" --strip-components=1
+          test -f "$RUNNER_TEMP/pulp-sdk/lib/cmake/Pulp/PulpConfig.cmake"
+          test -x "$RUNNER_TEMP/vellum-sdk/bin/pulp-import-design"
 
       - name: Checkout adapters
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
         run: |
-          git clone --depth 1 --branch "${PULP_VIEW_EMBED_REF}" \
-            "${PULP_VIEW_EMBED_REPO}" "${{ steps.paths.outputs.embed }}"
-          git clone --depth 1 --branch "${PULP_EMBED_JUCE_REF}" \
-            "${PULP_EMBED_JUCE_REPO}" "${{ steps.paths.outputs.juce }}"
+          git clone --depth 1 --branch "$PULP_VIEW_EMBED_REF" "$PULP_VIEW_EMBED_REPO" "$RUNNER_TEMP/pulp-view-embed"
+          git clone --depth 1 --branch "$PULP_EMBED_JUCE_REF" "$PULP_EMBED_JUCE_REPO" "$RUNNER_TEMP/pulp-embed-juce"
 
-      - name: Cache FetchContent (JUCE)
-        uses: actions/cache@v4
-        with:
-          path: build/_deps
-          key: juce-deps-${{ runner.os }}-${{ hashFiles('cmake/ResolvePulpEmbed.cmake') }}
+      - name: Import sample design
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
+        run: PULP_IMPORT_DESIGN="$RUNNER_TEMP/vellum-sdk/bin/pulp-import-design" ./scripts/import-design.sh build/imported-design
 
       - name: Configure
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_PREFIX_PATH="${{ steps.paths.outputs.prefix }}" \
+            -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/pulp-sdk" \
             -DPULP_EMBED_ARTIFACTS=siblings \
-            -DPULP_VIEW_EMBED_DIR="${{ steps.paths.outputs.embed }}" \
-            -DPULP_EMBED_JUCE_DIR="${{ steps.paths.outputs.juce }}"
+            -DPULP_VIEW_EMBED_DIR="$RUNNER_TEMP/pulp-view-embed" \
+            -DPULP_EMBED_JUCE_DIR="$RUNNER_TEMP/pulp-embed-juce" \
+            -DPULP_VELLUM_SDK_DIR="$RUNNER_TEMP/vellum-sdk"
 
-      - name: Build plugin (VST3 + Standalone)
+      - name: Build plugin formats
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
         run: |
-          cmake --build build \
-            --target PulpEmbedTemplate_VST3 PulpEmbedTemplate_Standalone \
-            -j"$(sysctl -n hw.ncpu)"
+          targets=(PulpEmbedTemplate_VST3 PulpEmbedTemplate_Standalone)
+          if [[ "${{ matrix.platform }}" == "macos-arm64" ]]; then targets+=(PulpEmbedTemplate_AU); fi
+          cmake --build build --target "${targets[@]}" --parallel
 
-      - name: Headless --screenshot self-check
+      - name: Headless render check
+        if: matrix.platform == 'macos-arm64' || (env.PULP_SDK_URL != '' && env.VELLUM_SDK_URL != '')
+        shell: bash
         run: |
-          set -euo pipefail
-          APP="$(find build -type f -path '*Standalone*/Contents/MacOS/*' -perm +111 | head -1)"
-          if [ -x "$APP" ]; then
-            # Soft signal on a GPU-less hosted runner (degrades to Skia raster).
-            PULP_EMBED_SELFCHECK=1 "$APP" \
-              || echo "::warning::self-check returned non-zero (expected without a GPU/window server)"
-          else
-            echo "::warning::Standalone app not found — skipping self-check"
-          fi
+          app="$(find build -type f -path '*Standalone*/Contents/MacOS/*' -perm -111 | head -1)"
+          test -n "$app"
+          ./scripts/headless-selfcheck.sh "$app" build/selfcheck
 
-      - name: Upload self-check artifacts
+      - name: Upload captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: template-macos
-          path: /tmp/template-*.png
+          name: template-${{ matrix.platform }}
+          path: build/selfcheck
           if-no-files-found: ignore

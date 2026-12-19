@@ -64,16 +64,19 @@ void PulpEmbedTemplateEditor::timerCallback() {
                                              pulp_template::kDesignWidth,
                                              pulp_template::kDesignHeight);
     const int bound = embed_->boundParameterCount();
-    const juce::String line = juce::String("SELFCHECK opened=") + (embed_->isOpened() ? "1" : "0")
+    const bool opened = embed_->isOpened();
+    const bool passed = opened && live && det && bound == 1;
+    const juce::String line = juce::String("SELFCHECK opened=") + (opened ? "1" : "0")
         + " gpu=" + (embed_->isGpuBacked() ? "1" : "0")
         + " liveCapture=" + (live ? "ok" : "FAIL")
         + " deterministic=" + (det ? "ok" : "FAIL")
-        + " boundParams=" + juce::String(bound);
+        + " boundParams=" + juce::String(bound)
+        + " size=" + juce::String(getWidth()) + "x" + juce::String(getHeight());
     juce::Logger::writeToLog(line);
     fprintf(stderr, "%s\n", line.toRawUTF8());
     stopTimer();
-    // Non-zero exit if the one binding did not resolve — CI can gate on it.
+    // Non-zero exit if attachment, capture, sizing, or binding failed.
     if (auto* app = juce::JUCEApplicationBase::getInstance())
-        app->setApplicationReturnValue(bound == 1 ? 0 : 1);
+        app->setApplicationReturnValue(passed ? 0 : 1);
     juce::JUCEApplication::getInstance()->systemRequestedQuit();
 }

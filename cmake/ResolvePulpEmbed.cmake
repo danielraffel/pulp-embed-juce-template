@@ -44,6 +44,21 @@ set(PULP_EMBED_JUCE_TAG "v0.1.0" CACHE STRING "pulp-embed-juce git ref")
 get_filename_component(_parent "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(PULP_VIEW_EMBED_DIR "" CACHE PATH "Path to a pulp-view-embed checkout")
 set(PULP_EMBED_JUCE_DIR "" CACHE PATH "Path to a pulp-embed-juce checkout")
+set(PULP_VELLUM_SDK_DIR "" CACHE PATH
+    "Path to the Vellum SDK used by the Vellum-backed pulp-view-embed port")
+
+if(PULP_VELLUM_SDK_DIR)
+    if(NOT EXISTS "${PULP_VELLUM_SDK_DIR}/include")
+        message(FATAL_ERROR
+            "PULP_VELLUM_SDK_DIR does not contain an include directory: "
+            "${PULP_VELLUM_SDK_DIR}")
+    endif()
+    # The port consumes this cache variable. Keep it explicit so a clean clone
+    # can switch from the current ABI adapter to the Vellum-backed checkout.
+    set(VELLUM_SDK_DIR "${PULP_VELLUM_SDK_DIR}" CACHE PATH
+        "Vellum SDK consumed by pulp-view-embed" FORCE)
+    message(STATUS "pulp-embed-template: Vellum SDK = ${PULP_VELLUM_SDK_DIR}")
+endif()
 
 set(_default_view_embed "${_parent}/pulp-view-embed")
 set(_default_embed_juce "${_parent}/pulp-embed-juce")
@@ -72,7 +87,7 @@ if(NOT Pulp_FOUND)
         "\n"
         "  Point CMAKE_PREFIX_PATH at a Pulp SDK, one of:\n"
         "   - prebuilt: an unpacked SDK dev tarball from the pulp release\n"
-        "       (github.com/danielraffel/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
+        "       (github.com/Generous-Corp/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
         "        it unpacks to a pulp-sdk/ tree carrying lib/cmake/Pulp/PulpConfig.cmake)\n"
         "       curl -fSL <url>/pulp-sdk-darwin-arm64.tar.gz | tar xz\n"
         "       cmake -S . -B build -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk\n"
