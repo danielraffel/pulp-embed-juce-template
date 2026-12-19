@@ -36,14 +36,31 @@ set(PULP_VIEW_EMBED_REPO "https://github.com/danielraffel/pulp-view-embed.git"
     CACHE STRING "pulp-view-embed git URL (prebuilt/FetchContent mode)")
 set(PULP_EMBED_JUCE_REPO "https://github.com/danielraffel/pulp-embed-juce.git"
     CACHE STRING "pulp-embed-juce git URL (prebuilt/FetchContent mode)")
-# Coordinated release baseline tags. Bump both together at each release.
-set(PULP_VIEW_EMBED_TAG "v0.1.0" CACHE STRING "pulp-view-embed git ref")
-set(PULP_EMBED_JUCE_TAG "v0.1.0" CACHE STRING "pulp-embed-juce git ref")
+# Coordinated release refs. Bump both together at each release. v0.1.0 of
+# both is the Pulp-UI version, which does not build against the Vellum SDK.
+# These pin the Vellum-backed commits until both repos tag a release.
+set(PULP_VIEW_EMBED_TAG "895394d13409ab9db8bdc2fd86dfabecd3f2f3dd" CACHE STRING "pulp-view-embed git ref")
+set(PULP_EMBED_JUCE_TAG "02c81e5e1e807585cccb86ecb8ee813c01f27709" CACHE STRING "pulp-embed-juce git ref")
 
 # Sibling-checkout locations (pre-release path). Default to ../<repo>.
 get_filename_component(_parent "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(PULP_VIEW_EMBED_DIR "" CACHE PATH "Path to a pulp-view-embed checkout")
 set(PULP_EMBED_JUCE_DIR "" CACHE PATH "Path to a pulp-embed-juce checkout")
+set(PULP_VELLUM_SDK_DIR "" CACHE PATH
+    "Path to the Vellum SDK used by the Vellum-backed pulp-view-embed port")
+
+if(PULP_VELLUM_SDK_DIR)
+    if(NOT EXISTS "${PULP_VELLUM_SDK_DIR}/include")
+        message(FATAL_ERROR
+            "PULP_VELLUM_SDK_DIR does not contain an include directory: "
+            "${PULP_VELLUM_SDK_DIR}")
+    endif()
+    # The port consumes this cache variable. Keep it explicit so a clean clone
+    # can switch from the current ABI adapter to the Vellum-backed checkout.
+    set(VELLUM_SDK_DIR "${PULP_VELLUM_SDK_DIR}" CACHE PATH
+        "Vellum SDK consumed by pulp-view-embed" FORCE)
+    message(STATUS "pulp-embed-template: Vellum SDK = ${PULP_VELLUM_SDK_DIR}")
+endif()
 
 set(_default_view_embed "${_parent}/pulp-view-embed")
 set(_default_embed_juce "${_parent}/pulp-embed-juce")
@@ -72,7 +89,7 @@ if(NOT Pulp_FOUND)
         "\n"
         "  Point CMAKE_PREFIX_PATH at a Pulp SDK, one of:\n"
         "   - prebuilt: an unpacked SDK dev tarball from the pulp release\n"
-        "       (github.com/danielraffel/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
+        "       (github.com/Generous-Corp/pulp releases → pulp-sdk-darwin-arm64.tar.gz;\n"
         "        it unpacks to a pulp-sdk/ tree carrying lib/cmake/Pulp/PulpConfig.cmake)\n"
         "       curl -fSL <url>/pulp-sdk-darwin-arm64.tar.gz | tar xz\n"
         "       cmake -S . -B build -DCMAKE_PREFIX_PATH=$PWD/pulp-sdk\n"

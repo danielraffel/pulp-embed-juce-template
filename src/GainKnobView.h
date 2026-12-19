@@ -1,18 +1,18 @@
-// GainKnobView — builds the hand-authored native Pulp editor that the plugin
+// GainKnobView: builds the hand-authored native Vellum editor that the plugin
 // embeds: the `gain-knob` fixture panel (SVG) plus ONE interactive knob whose
 // `param_key` binds it to the host's "gain" parameter.
 //
 // This is the "native view" lane of pulp-embed-juce: a compiled
-// pulp::view::DesignFrameView (a Pulp SDK C++ type) mounted through
+// vellum::view::DesignFrameView (a Vellum SDK C++ type) mounted through
 // PulpEmbedComponent's NativeViewFactory ctor. The factory returns the root
 // View; pulp-view-embed walks it, finds the DesignFrameElement whose
 // `param_key` is non-empty, and binds it to the matching APVTS ParameterID.
 //
-// No JUCE type appears here — only Pulp SDK view types. The binding to the JUCE
+// No JUCE type appears here, only Vellum view types. The binding to the JUCE
 // AudioProcessor happens entirely inside PulpEmbedComponent by string key.
 #pragma once
 
-#include <pulp/view/design_frame_view.hpp>
+#include <vellum/view/design_frame_view.hpp>
 
 #include <fstream>
 #include <memory>
@@ -22,7 +22,7 @@
 
 #ifndef PULP_TEMPLATE_PANEL_SVG
  // Absolute path to fixtures/gain-knob/panel.svg, injected by CMake. Empty in
- // the (unusual) case the define is missing — we fall back to the inline SVG.
+ // the (unusual) case the define is missing, so we fall back to the inline SVG.
  #define PULP_TEMPLATE_PANEL_SVG ""
 #endif
 
@@ -55,8 +55,8 @@ inline std::string loadPanelSvg() {
 }
 
 // Build the native editor: the fixture panel + one knob bound to "gain".
-inline std::unique_ptr<pulp::view::View> makeGainKnobEditor() {
-    using pulp::view::DesignFrameElement;
+inline std::unique_ptr<vellum::view::View> makeGainKnobEditor() {
+    using vellum::view::DesignFrameElement;
 
     DesignFrameElement knob;
     knob.kind = DesignFrameElement::Kind::knob;
@@ -70,7 +70,7 @@ inline std::unique_ptr<pulp::view::View> makeGainKnobEditor() {
     knob.param_key = kGainParamKey;
 
     std::vector<DesignFrameElement> elements{knob};
-    return std::make_unique<pulp::view::DesignFrameView>(loadPanelSvg(),
+    return std::make_unique<vellum::view::DesignFrameView>(loadPanelSvg(),
                                                          std::move(elements));
 }
 

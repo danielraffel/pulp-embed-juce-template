@@ -1,6 +1,6 @@
 <svg width="360" height="240" viewBox="0 0 360 240" xmlns="http://www.w3.org/2000/svg">
   <!-- The "fixture design bundle": a minimal panel behind one bound knob.
-       In a real port this SVG comes from `pulp import-design` (Figma / Stitch /
+       In a real port this SVG comes from `vellum import` (Figma / Stitch /
        v0 / Pencil) or a hand-authored capture. The knob's needle + hit region
        are supplied by the DesignFrameElement in src/GainKnobView.h; this file
        is only the static backdrop. -->

@@ -21,9 +21,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(PULP_TEMPLATE_BUILD_AU
-    "Also build the AU format. OFF by default: JUCE vendors its own AudioUnitSDK, \
-which collides with an installed Pulp SDK's exported AudioUnitSDK headers. Safe \
-against a source Pulp checkout; see docs." OFF)
+    "Build the AU format in addition to VST3 and Standalone." ON)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
@@ -40,7 +38,7 @@ endif()
 
 # ── the plugin ───────────────────────────────────────────────────────────────
 set(_formats VST3 Standalone)
-if(PULP_TEMPLATE_BUILD_AU)
+if(PULP_TEMPLATE_BUILD_AU AND APPLE)
     list(APPEND _formats AU)
 endif()
 
@@ -71,9 +69,14 @@ target_compile_definitions(PulpEmbedTemplate PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0)
-# Absolute path to the fixture panel SVG (read at runtime by GainKnobView).
+# Absolute path to the panel SVG behind the knob.
 target_compile_definitions(PulpEmbedTemplate PRIVATE
     PULP_TEMPLATE_PANEL_SVG="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/gain-knob/panel.svg")
+
+# Non-GUI check: the knob's param_key must equal the APVTS parameter ID.
+enable_testing()
+add_test(NAME param-key-matches
+    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/test/param_key_check.cmake)
 
 target_link_libraries(PulpEmbedTemplate PRIVATE
     pulp_embed_juce                 # PulpEmbedComponent + the pulp_view_embed shim

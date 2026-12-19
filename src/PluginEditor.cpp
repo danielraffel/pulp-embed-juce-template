@@ -4,7 +4,11 @@
 
 #include <cstdlib>
 
+
 namespace {
+constexpr int kDesignWidth = 360;
+constexpr int kDesignHeight = 240;
+
 juce::File outDir() {
     if (auto* e = std::getenv("PULP_EMBED_OUT"); e && *e)
         return juce::File(juce::String::fromUTF8(e));
@@ -25,13 +29,11 @@ bool wantSelfCheck() {
 
 PulpEmbedTemplateEditor::PulpEmbedTemplateEditor(PulpEmbedTemplateProcessor& p)
     : juce::AudioProcessorEditor(&p) {
-    // Mount the hand-authored native Pulp view (fixture panel + one knob) and
-    // bind its param_key'd control to this plugin's APVTS parameters. The knob's
-    // param_key ("gain") resolves to ParameterID{"gain"} → boundParameterCount()
-    // == 1. A dragged knob writes the host param; automation pushes it back.
+    // Mount the hand-built Vellum view (fixture panel plus one knob) and bind
+    // its param_key'd control to the APVTS parameter with the same ID.
     embed_ = std::make_unique<pulp_juce::PulpEmbedComponent>(
         pulp::embed::NativeViewFactory{&pulp_template::makeGainKnobEditor},
-        pulp_template::kDesignWidth, pulp_template::kDesignHeight, p);
+        kDesignWidth, kDesignHeight, p);
 
     if (!embed_->isValid())
         juce::Logger::writeToLog("Pulp embed failed: " + embed_->lastError());
@@ -40,7 +42,7 @@ PulpEmbedTemplateEditor::PulpEmbedTemplateEditor(PulpEmbedTemplateProcessor& p)
     jassert(!embed_->isValid() || embed_->boundParameterCount() == 1);
 
     addAndMakeVisible(*embed_);
-    setSize(pulp_template::kDesignWidth, pulp_template::kDesignHeight);
+    setSize(kDesignWidth, kDesignHeight);
 
     selfCheck_ = wantSelfCheck();
     if (selfCheck_)
@@ -61,19 +63,21 @@ void PulpEmbedTemplateEditor::timerCallback() {
     const auto dir = outDir();
     const bool live = embed_->writeCapturePng(dir.getChildFile("template-live-capture.png"));
     const bool det  = embed_->writeRenderPng(dir.getChildFile("template-render.png"),
-                                             pulp_template::kDesignWidth,
-                                             pulp_template::kDesignHeight);
+        kDesignWidth, kDesignHeight);
     const int bound = embed_->boundParameterCount();
-    const juce::String line = juce::String("SELFCHECK opened=") + (embed_->isOpened() ? "1" : "0")
+    const bool opened = embed_->isOpened();
+    const bool passed = opened && live && det && bound == 1;
+    const juce::String line = juce::String("SELFCHECK opened=") + (opened ? "1" : "0")
         + " gpu=" + (embed_->isGpuBacked() ? "1" : "0")
         + " liveCapture=" + (live ? "ok" : "FAIL")
         + " deterministic=" + (det ? "ok" : "FAIL")
-        + " boundParams=" + juce::String(bound);
+        + " boundParams=" + juce::String(bound)
+        + " size=" + juce::String(getWidth()) + "x" + juce::String(getHeight());
     juce::Logger::writeToLog(line);
     fprintf(stderr, "%s\n", line.toRawUTF8());
     stopTimer();
-    // Non-zero exit if the one binding did not resolve — CI can gate on it.
+    // Non-zero exit if attachment, capture, sizing, or binding failed.
     if (auto* app = juce::JUCEApplicationBase::getInstance())
-        app->setApplicationReturnValue(bound == 1 ? 0 : 1);
+        app->setApplicationReturnValue(passed ? 0 : 1);
     juce::JUCEApplication::getInstance()->systemRequestedQuit();
 }

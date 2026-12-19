@@ -1,7 +1,10 @@
 #include "PluginProcessor.h"
 
 #include "PluginEditor.h"
-#include "GainKnobView.h"
+
+namespace {
+constexpr const char* kGainParamKey = "gain";
+}
 
 juce::AudioProcessorValueTreeState::ParameterLayout
 PulpEmbedTemplateProcessor::createParameterLayout() {
@@ -9,7 +12,7 @@ PulpEmbedTemplateProcessor::createParameterLayout() {
     // That single string is the whole binding contract.
     return {
         std::make_unique<juce::AudioParameterFloat>(
-            juce::ParameterID{pulp_template::kGainParamKey, 1}, "Gain",
+            juce::ParameterID{kGainParamKey, 1}, "Gain",
             juce::NormalisableRange<float>(0.0f, 1.0f), 0.8f),
     };
 }
@@ -37,7 +40,7 @@ void PulpEmbedTemplateProcessor::processBlock(juce::AudioBuffer<float>& buffer,
         buffer.clear(ch, 0, buffer.getNumSamples());
 
     // Trivial DSP so the bound parameter audibly does something: apply gain.
-    const float gain = apvts.getRawParameterValue(pulp_template::kGainParamKey)->load();
+    const float gain = apvts.getRawParameterValue(kGainParamKey)->load();
     buffer.applyGain(gain);
 }
 
