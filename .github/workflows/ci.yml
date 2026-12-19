@@ -131,6 +131,11 @@ jobs:
           test -n "$app"
           ./scripts/headless-selfcheck.sh "$app" build/selfcheck
 
+      - name: Show self-check log
+        if: failure()
+        shell: bash
+        run: cat build/selfcheck/selfcheck.log || true
+
       - name: Upload captures
         if: always()
         uses: actions/upload-artifact@v4
