@@ -40,7 +40,7 @@ jobs:
       PULP_VIEW_EMBED_REPO: ${{ vars.PULP_VIEW_EMBED_REPO || 'https://github.com/danielraffel/pulp-view-embed.git' }}
       PULP_VIEW_EMBED_REF: ${{ vars.PULP_VIEW_EMBED_REF || '895394d13409ab9db8bdc2fd86dfabecd3f2f3dd' }}
       PULP_EMBED_JUCE_REPO: ${{ vars.PULP_EMBED_JUCE_REPO || 'https://github.com/danielraffel/pulp-embed-juce.git' }}
-      PULP_EMBED_JUCE_REF: ${{ vars.PULP_EMBED_JUCE_REF || 'a747420a2dc547dbc525d93624ab93a28b6b45c0' }}
+      PULP_EMBED_JUCE_REF: ${{ vars.PULP_EMBED_JUCE_REF || '5f10414e1b9bdef7798d7383f415d04333ecf860' }}
     steps:
       - uses: actions/checkout@v4
 

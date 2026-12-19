@@ -18,7 +18,7 @@ Windows and Linux remain blocked by the published Vellum SDK assets and platform
 - Vellum SDK `0.2.6` for the target platform.
 - Pulp SDK `1.300.4`.
 - Vellum SDK `0.2.6`.
-- `pulp-view-embed` at ref `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and `pulp-embed-juce` at ref `a747420a2dc547dbc525d93624ab93a28b6b45c0`. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
+- `pulp-view-embed` at ref `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and `pulp-embed-juce` at ref `5f10414e1b9bdef7798d7383f415d04333ecf860`. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
 - CMake 3.24 or newer and a C++20 compiler.
 
 The Vellum SDK path is passed with `-DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk`. CI downloads both release archives and verifies each archive against its release `SHA256SUMS` asset before extraction.
