@@ -36,9 +36,11 @@ set(PULP_VIEW_EMBED_REPO "https://github.com/danielraffel/pulp-view-embed.git"
     CACHE STRING "pulp-view-embed git URL (prebuilt/FetchContent mode)")
 set(PULP_EMBED_JUCE_REPO "https://github.com/danielraffel/pulp-embed-juce.git"
     CACHE STRING "pulp-embed-juce git URL (prebuilt/FetchContent mode)")
-# Coordinated release baseline tags. Bump both together at each release.
-set(PULP_VIEW_EMBED_TAG "v0.1.0" CACHE STRING "pulp-view-embed git ref")
-set(PULP_EMBED_JUCE_TAG "v0.1.0" CACHE STRING "pulp-embed-juce git ref")
+# Coordinated release refs. Bump both together at each release. v0.1.0 of
+# both is the Pulp-UI version, which does not build against the Vellum SDK.
+# These pin the Vellum-backed commits until both repos tag a release.
+set(PULP_VIEW_EMBED_TAG "895394d13409ab9db8bdc2fd86dfabecd3f2f3dd" CACHE STRING "pulp-view-embed git ref")
+set(PULP_EMBED_JUCE_TAG "5f10414e1b9bdef7798d7383f415d04333ecf860" CACHE STRING "pulp-embed-juce git ref")
 
 # Sibling-checkout locations (pre-release path). Default to ../<repo>.
 get_filename_component(_parent "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
