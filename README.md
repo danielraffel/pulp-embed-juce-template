@@ -7,7 +7,7 @@ A starter JUCE audio plugin that embeds a Vellum design through `pulp-view-embed
 | Platform | Formats | CI status |
 |---|---|---|
 | macOS arm64 | VST3, AU, Standalone | The three formats build against Pulp v1.300.4 and Vellum 0.2.6. The headless render check is a GUI test for the macOS CI runner. |
-| Windows x64 | VST3, AU, Standalone | Not run. A Vellum SDK release asset and platform host proof are required. |
+| Windows x64 | VST3, Standalone | Not run. A Vellum SDK release asset and platform host proof are required. |
 | Linux x64 | VST3, Standalone | Not run. A Vellum SDK release asset and platform host proof are required. |
 | iOS | AUv3 | Not tested in this repository |
 
@@ -15,9 +15,8 @@ Windows and Linux remain blocked by the published Vellum SDK assets and platform
 
 ## Required SDKs
 
-- Vellum SDK `0.2.6` for the target platform.
 - Pulp SDK `1.300.4`.
-- Vellum SDK `0.2.6`.
+- Vellum SDK `0.2.6` for the target platform.
 - `pulp-view-embed` at ref `895394d13409ab9db8bdc2fd86dfabecd3f2f3dd` and `pulp-embed-juce` at ref `5f10414e1b9bdef7798d7383f415d04333ecf860`. Their paths are configurable with `PULP_VIEW_EMBED_DIR` and `PULP_EMBED_JUCE_DIR`.
 - CMake 3.24 or newer and a C++20 compiler.
 
@@ -36,7 +35,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DPULP_VIEW_EMBED_DIR=/path/to/pulp-view-embed \
   -DPULP_EMBED_JUCE_DIR=/path/to/pulp-embed-juce \
   -DPULP_VELLUM_SDK_DIR=/path/to/vellum-sdk
-~/bin/leased-build -- cmake --build build --target \
+cmake --build build --target \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
