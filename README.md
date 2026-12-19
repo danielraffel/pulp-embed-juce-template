@@ -39,7 +39,7 @@ cmake --build build --target \
   PulpEmbedTemplate_VST3 PulpEmbedTemplate_AU PulpEmbedTemplate_Standalone
 ```
 
-`scripts/import-design.sh` runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design.
+`scripts/import-design.sh` runs `vellum import` from the Vellum SDK archive on pulp-view-embed's sample Figma export and writes `build/imported-design/imported-ui.ir.json`. Pass another `*.pulp.json` as the second argument to import your own design. Vellum's Figma route rejects `audio_widget` data, so the script sets each one to `none` first.
 
 To check the Standalone build without a DAW:
 
